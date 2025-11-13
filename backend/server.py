@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List
 import uuid
 from datetime import datetime, timezone
-
+import asyncio
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -36,6 +36,17 @@ class StatusCheck(BaseModel):
 
 class StatusCheckCreate(BaseModel):
     client_name: str
+
+class SummarizeRequest(BaseModel):
+    text: str
+
+class ModelSummary(BaseModel):
+    model_name: str
+    summary: str
+    error: str = None
+
+class SummarizeResponse(BaseModel):
+    summaries: List[ModelSummary]
 
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
@@ -65,6 +76,65 @@ async def get_status_checks():
             check['timestamp'] = datetime.fromisoformat(check['timestamp'])
     
     return status_checks
+
+
+async def summarize_with_model(text: str, provider: str, model: str, model_display_name: str, api_key: str) -> ModelSummary:
+    """Summarize text using a specific model"""
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=f"summarize-{provider}-{datetime.now(timezone.utc).timestamp()}",
+            system_message="You are a text summarization assistant. Provide concise, clear summaries of the given text. Keep summaries under 150 words."
+        ).with_model(provider, model)
+        
+        user_message = UserMessage(
+            text=f"Please summarize the following text:\n\n{text}"
+        )
+        
+        response = await chat.send_message(user_message)
+        
+        return ModelSummary(
+            model_name=model_display_name,
+            summary=response
+        )
+    except Exception as e:
+        logger.error(f"Error with {model_display_name}: {str(e)}")
+        return ModelSummary(
+            model_name=model_display_name,
+            summary="",
+            error=str(e)
+        )
+
+
+@api_router.post("/summarize", response_model=SummarizeResponse)
+async def summarize_text(request: SummarizeRequest):
+    """Summarize text using multiple LLM models"""
+    if not request.text or len(request.text.strip()) < 10:
+        raise HTTPException(status_code=400, detail="Text must be at least 10 characters long")
+    
+    api_key = os.environ.get('EMERGENT_LLM_KEY')
+    if not api_key:
+        raise HTTPException(status_code=500, detail="API key not configured")
+    
+    # Define models to use
+    models = [
+        ("openai", "gpt-4o", "GPT-4o (OpenAI)"),
+        ("anthropic", "claude-3-7-sonnet-20250219", "Claude 3.7 Sonnet (Anthropic)"),
+        ("gemini", "gemini-2.5-pro", "Gemini 2.5 Pro (Google)")
+    ]
+    
+    # Run all summarizations in parallel
+    tasks = [
+        summarize_with_model(request.text, provider, model, display_name, api_key)
+        for provider, model, display_name in models
+    ]
+    
+    summaries = await asyncio.gather(*tasks)
+    
+    return SummarizeResponse(summaries=summaries)
+
 
 # Include the router in the main app
 app.include_router(api_router)
