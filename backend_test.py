@@ -59,7 +59,7 @@ class SummarizationAPITester:
                 summaries = data.get("summaries", [])
                 
                 # Check if we got summaries from all 3 models
-                expected_models = ["GPT-4o (OpenAI)", "Claude 3.7 Sonnet (Anthropic)", "Gemini 2.5 Pro (Google)"]
+                expected_models = ["BART", "T5", "PEGASUS"]
                 found_models = [s.get("model_name") for s in summaries]
                 
                 model_check = all(model in found_models for model in expected_models)
