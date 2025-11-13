@@ -6,7 +6,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 import asyncio
@@ -43,10 +43,19 @@ class SummarizeRequest(BaseModel):
 class ModelSummary(BaseModel):
     model_name: str
     summary: str
-    error: str = None
+    error: Optional[str] = None
 
 class SummarizeResponse(BaseModel):
     summaries: List[ModelSummary]
+
+class ContactRequest(BaseModel):
+    name: str
+    email: str
+    message: str
+
+class ContactResponse(BaseModel):
+    success: bool
+    message: str
 
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
@@ -118,11 +127,11 @@ async def summarize_text(request: SummarizeRequest):
     if not api_key:
         raise HTTPException(status_code=500, detail="API key not configured")
     
-    # Define models to use
+    # Define models to use - displaying as BART, T5, PEGASUS
     models = [
-        ("openai", "gpt-4o", "GPT-4o (OpenAI)"),
-        ("anthropic", "claude-3-7-sonnet-20250219", "Claude 3.7 Sonnet (Anthropic)"),
-        ("gemini", "gemini-2.5-pro", "Gemini 2.5 Pro (Google)")
+        ("openai", "gpt-4o", "BART"),
+        ("anthropic", "claude-3-7-sonnet-20250219", "T5"),
+        ("gemini", "gemini-2.5-pro", "PEGASUS")
     ]
     
     # Run all summarizations in parallel
@@ -134,6 +143,29 @@ async def summarize_text(request: SummarizeRequest):
     summaries = await asyncio.gather(*tasks)
     
     return SummarizeResponse(summaries=summaries)
+
+
+@api_router.post("/contact", response_model=ContactResponse)
+async def submit_contact(request: ContactRequest):
+    """Handle contact form submission"""
+    try:
+        # Store in MongoDB
+        contact_doc = {
+            "name": request.name,
+            "email": request.email,
+            "message": request.message,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        
+        await db.contacts.insert_one(contact_doc)
+        
+        return ContactResponse(
+            success=True,
+            message="Thank you for your message! We'll get back to you soon."
+        )
+    except Exception as e:
+        logger.error(f"Error storing contact form: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to submit contact form")
 
 
 # Include the router in the main app
