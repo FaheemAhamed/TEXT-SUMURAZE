@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "total_tests": 5,
+    "passed_tests": 5,
+    "success_rate": "100.0%",
+    "timestamp": "2025-11-13T05:27:04.135526"
+  },
+  "detailed_results": [
+    {
+      "test_name": "Root API Endpoint",
+      "success": true,
+      "details": "Status: 200, Response: {'message': 'Hello World'}",
+      "timestamp": "2025-11-13T05:26:47.075737"
+    },
+    {
+      "test_name": "Summarize Valid Text",
+      "success": true,
+      "details": "Models found: 3/3, All expected models: True, Details: GPT-4o (OpenAI): SUCCESS - 457 chars; Claude 3.7 Sonnet (Anthropic): SUCCESS - 439 chars; Gemini 2.5 Pro (Google): SUCCESS - 423 chars",
+      "timestamp": "2025-11-13T05:27:04.008537"
+    },
+    {
+      "test_name": "Summarize Short Text (Error Handling)",
+      "success": true,
+      "details": "Status: 400, Response: {'detail': 'Text must be at least 10 characters long'}",
+      "timestamp": "2025-11-13T05:27:04.058519"
+    },
+    {
+      "test_name": "Summarize Empty Text (Error Handling)",
+      "success": true,
+      "details": "Status: 400, Response: {'detail': 'Text must be at least 10 characters long'}",
+      "timestamp": "2025-11-13T05:27:04.097494"
+    },
+    {
+      "test_name": "Summarize No Body (Error Handling)",
+      "success": true,
+      "details": "Status: 422, Response: {\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\"],\"msg\":\"Field required\",\"input\":null,\"url\":\"https://errors.pydantic.dev/2.12/v/missing\"}]}",
+      "timestamp": "2025-11-13T05:27:04.134631"
+    }
+  ]
+}
