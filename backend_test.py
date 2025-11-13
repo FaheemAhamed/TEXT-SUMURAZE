@@ -147,6 +147,65 @@ class SummarizationAPITester:
             self.log_test("Summarize No Body (Error Handling)", False, f"Exception: {str(e)}")
             return False
 
+    def test_contact_valid_submission(self):
+        """Test contact form submission with valid data"""
+        contact_data = {
+            "name": "Test User",
+            "email": "test@example.com",
+            "message": "This is a test message for the contact form."
+        }
+        
+        try:
+            response = requests.post(
+                f"{self.base_url}/api/contact",
+                json=contact_data,
+                headers={"Content-Type": "application/json"},
+                timeout=10
+            )
+            
+            success = response.status_code == 200
+            if success:
+                data = response.json()
+                success_field = data.get("success", False)
+                message = data.get("message", "")
+                details = f"Status: {response.status_code}, Success: {success_field}, Message: {message}"
+                self.log_test("Contact Form Valid Submission", success and success_field, details)
+                return success and success_field
+            else:
+                details = f"Status: {response.status_code}, Response: {response.text}"
+                self.log_test("Contact Form Valid Submission", False, details)
+                return False
+                
+        except Exception as e:
+            self.log_test("Contact Form Valid Submission", False, f"Exception: {str(e)}")
+            return False
+
+    def test_contact_missing_fields(self):
+        """Test contact form with missing required fields (should fail)"""
+        contact_data = {
+            "name": "Test User",
+            "email": "",  # Missing email
+            "message": "Test message"
+        }
+        
+        try:
+            response = requests.post(
+                f"{self.base_url}/api/contact",
+                json=contact_data,
+                headers={"Content-Type": "application/json"},
+                timeout=10
+            )
+            
+            # Should return 422 for validation error
+            success = response.status_code == 422
+            details = f"Status: {response.status_code}, Response: {response.text}"
+            self.log_test("Contact Form Missing Fields (Error Handling)", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("Contact Form Missing Fields (Error Handling)", False, f"Exception: {str(e)}")
+            return False
+
     def run_all_tests(self):
         """Run all backend tests"""
         print("🚀 Starting Backend API Tests for Text Summarization App")
