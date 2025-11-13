@@ -219,11 +219,13 @@ class SummarizationAPITester:
         
         # Test main functionality
         self.test_summarize_valid_text()
+        self.test_contact_valid_submission()
         
         # Test error handling
         self.test_summarize_short_text()
         self.test_summarize_empty_text()
         self.test_summarize_no_body()
+        self.test_contact_missing_fields()
         
         # Print summary
         print("\n" + "=" * 60)
